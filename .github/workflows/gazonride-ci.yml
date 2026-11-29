@@ -193,6 +193,12 @@ jobs:
           GAZONRIDE_NAVIGATION_API_KEY: ${{ secrets.GAZONRIDE_NAVIGATION_API_KEY }}
         run: |
           gradle --no-daemon bundleRelease -PbuildCode=$((5000 + ${{ github.run_number }})) -PbuildName=1.0.${{ github.run_number }} -PwebChannel=beta -PbuildCommit=${{ github.sha }} -PbuildAndroidCommit=${{ env.ANDROID_SHA }}
+          # Play rejects a bundle whose manifest repeats a permission.
+          M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml -path '*merged_manifest*' | head -1)
+          echo "merged manifest: $M"
+          dup=$(grep -o '<uses-permission[^>]*android:name="[^"]*"' "$M" | grep -o 'android:name="[^"]*"' | sort | uniq -d)
+          if [ -n "$dup" ]; then echo "Duplicate permissions in the Play manifest: $dup"; grep -n "$dup" "$M"; exit 1; fi
+          grep -o 'android:name="android.permission.[A-Z_]*"' "$M" | sort -u
           cp app/build/outputs/bundle/release/app-release.aab ../GazOnRide-play.aab
           ls -la ../GazOnRide-play.aab
       - name: Publish Play bundle (pre-release, fixed link)

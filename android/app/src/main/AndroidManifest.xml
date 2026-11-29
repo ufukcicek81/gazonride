@@ -6,9 +6,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <!-- tools:node="replace": a library declares BLUETOOTH too (other maxSdkVersion);
-         Play rejects the bundle when both end up in the merged manifest. -->
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" tools:node="replace" />
+    <!-- android.permission.BLUETOOTH comes from the Navigation SDK; declaring it
+         here too (other maxSdkVersion) made Play reject the bundle. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

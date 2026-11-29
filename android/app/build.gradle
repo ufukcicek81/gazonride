@@ -50,6 +50,8 @@ android {
             signingConfig signingConfigs.stableDebug
             minifyEnabled false
             debuggable false
+            // AAPT2 crashed re-compressing our launcher/logo PNGs (release only).
+            crunchPngs false
             resValue "string", "distribution", "play"
         }
     }

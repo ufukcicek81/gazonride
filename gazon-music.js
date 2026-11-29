@@ -66,16 +66,16 @@ function update(){
  $("grMusicToggle").innerHTML=icon(state.playing?"pause":"play_arrow");
  if(native&&!access){
   $("grMusicTitle").textContent=state.musicActive?"Müzik çalıyor":"Müzik duraklatıldı";
-  $("grMusicArtist").textContent="Şarkı adı için aşağıdaki izni ver (isteğe bağlı)";
+  $("grMusicArtist").textContent=state.listener===false?"Çal / duraklat / şarkı geç buradan":"Şarkı adı için aşağıdaki izni ver (isteğe bağlı)";
  }
  ["grMusicPrev","grMusicToggle","grMusicNext"].forEach(function(id){$(id).disabled=!keys});
  var status=$("grMusicStatus"),permission=$("grMusicPermission");
- permission.hidden=native&&access;
+ permission.hidden=native&&(access||state.listener===false);
  if(!native){
   status.textContent="Web sürümünde müzik çalmaya devam edebilirsin ancak uygulama içi kontrol ve otomatik kısılma için güncel Android APK gereklidir.";
   $("grMusicGrant").disabled=true;
  }else if(!access){
-  status.textContent=state.keys?"Çal / duraklat / şarkı geç çalışır. Şarkı adını görmek için Android Bildirim erişimini açabilirsin.":"Android Bildirim erişimini aç, sonra GazOnRide’a dön.";
+  status.textContent=state.listener===false?"Çal / duraklat / şarkı geç çalışır. Şarkıyı seçmek için müzik uygulamasını aç.":state.keys?"Çal / duraklat / şarkı geç çalışır. Şarkı adını görmek için Android Bildirim erişimini açabilirsin.":"Android Bildirim erişimini aç, sonra GazOnRide’a dön.";
   $("grMusicGrant").disabled=false;
  }else if(!session){
   status.textContent="Hazır. Spotify veya YouTube Music’i başlatıp bir şarkı aç.";

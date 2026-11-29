@@ -21,15 +21,9 @@
         <service android:name=".RideLocationService" android:foregroundServiceType="location" />
         <service android:name=".IntercomService" android:foregroundServiceType="microphone" android:exported="false" />
         <provider android:name=".ShareProvider" android:authorities="com.gazonride.app.share" android:exported="false" android:grantUriPermissions="true" />
-        <service
-            android:name=".MusicNotificationListener"
-            android:label="GazOnRide Müzik Kontrolü"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
+        <!-- No NotificationListenerService: Play Protect blocks installing
+             APKs from outside Play that declare one ("hassas verilere erişim").
+             Music buttons work through media keys without it. -->
         <!-- Google Navigation SDK uses this Android-restricted key; injected by GitHub Actions. -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"

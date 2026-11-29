@@ -161,6 +161,9 @@ public final class MusicController {
             out.put("position", 0);
             // Media keys work without access; "playing" from the audio system.
             out.put("keys", audio != null);
+            boolean declared;
+            try { activity.getPackageManager().getServiceInfo(listener, 0); declared = true; } catch (Exception e) { declared = false; }
+            out.put("listener", declared);
             try { out.put("musicActive", audio != null && audio.isMusicActive()); } catch (Exception ignored) {}
             MediaController player = currentController();
             if (player == null) return out.toString();

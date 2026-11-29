@@ -196,9 +196,10 @@ jobs:
           # Play rejects a bundle whose manifest repeats a permission.
           M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml -path '*merged_manifest*' | head -1)
           echo "merged manifest: $M"
-          dup=$(grep -o '<uses-permission[^>]*android:name="[^"]*"' "$M" | grep -o 'android:name="[^"]*"' | sort | uniq -d)
-          if [ -n "$dup" ]; then echo "Duplicate permissions in the Play manifest: $dup"; grep -n "$dup" "$M"; exit 1; fi
-          grep -o 'android:name="android.permission.[A-Z_]*"' "$M" | sort -u
+          perms=$(tr '\n' ' ' < "$M" | grep -o '<uses-permission[^>]*' | grep -o 'android:name="[^"]*"')
+          echo "$perms" | sort
+          dup=$(echo "$perms" | sort | uniq -d)
+          if [ -n "$dup" ]; then echo "Duplicate permissions in the Play manifest: $dup"; exit 1; fi
           cp app/build/outputs/bundle/release/app-release.aab ../GazOnRide-play.aab
           ls -la ../GazOnRide-play.aab
       - name: Publish Play bundle (pre-release, fixed link)

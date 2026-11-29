@@ -2279,7 +2279,7 @@ function voiceUI(){
  '<div class="statBox"><b id="voiceCount">0</b><span class="sub">Ses bağlantısı kurulu sürücü</span></div></div>'+
  '<div class="sub" id="voiceCode" style="margin-top:10px">Bağlantı kodu: —</div>'+
  '<div class="sub" id="voiceRelay">'+(voice.turn?"Mobil veri aktarımı (TURN) etkin.":"Mobil veride bağlantı için aktarım sunucusu (TURN) kontrol ediliyor…")+'</div></div>'+
- '<div class="screenCard"><b>Gruptakiler</b><div class="sub" style="margin:4px 0 6px">Sürüşte haritada görünürler. Geride kalan, rotadan sapan veya konumu gelmeyen olursa sesli uyarı verilir.</div><div id="grGroupList"></div></div>'+
+ '<div class="screenCard"><b>Gruptakiler</b><div class="sub" style="margin:4px 0 6px">Sürüşte haritada görünürler. Geride kalan, rotadan sapan veya konumu gelmeyen olursa sesli uyarı verilir.</div><div id="grGroupGap"></div><div id="grGroupList"></div></div>'+
  (ios&&(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))?'<div class="screenCard"><b>iPhone: arka planda ses</b><div class="sub">Ana ekrana eklenen uygulama arka plana alınınca iPhone sesi keser (Apple kısıtlaması). Telefonu cebe koyarken veya başka uygulamaya geçerken konuşmaya devam etmek için GazOnRide\'ı <b>Safari\'den</b> aç.</div><a class="screenBtn dark" style="display:block;text-align:center;text-decoration:none" href="x-safari-'+location.href.split("#")[0]+'">Safari\'de aç</a></div>':"");
 }
 function setupVoice(){
@@ -2916,7 +2916,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="gazon-myroutes.js?v=20261023-mr1"></script>
 <script src="gazon-marks.js?v=20261013-quick1"></script>
 <script src="gazon-moto-routes.js?v=20261014-brand1"></script>
-<script src="gazon-group.js?v=20261129-grp1"></script>
+<script src="gazon-group.js?v=20261129-grp2"></script>
 <script src="gazon-ui.js?v=20261122-ride1"></script>
 </body>
 </html>

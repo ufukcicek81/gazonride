@@ -103,7 +103,7 @@ var api={CFG:CFG,havKm:havKm,relation:relation,routeProgress:routeProgress,evalu
 if(typeof module!=="undefined"&&module.exports){module.exports=api;return}
 
 // ---------------------------------------------------------------- browser
-var riders={},selfState={},markers={},lastSend=0,colorOf={},nextColor=0,sendTimer=null,lastSay=0;
+var riders={},selfState={},markers={},lastSend=0,adminGap=null,adminName="",gapKey="",colorOf={},nextColor=0,sendTimer=null,lastSay=0;
 function H(){return root.GaZonGroupHost||{}}  // ride state exposed by index.html
 function call(fn,arg){var h=H();try{return typeof h[fn]==="function"?h[fn](arg):undefined}catch(e){return undefined}}
 function myPoint(){var p=call("point");return p&&isFinite(p.lat)&&isFinite(p.lon)?p:null}
@@ -112,12 +112,20 @@ function activeRoute(){return call("route")||null}
 function voiceObj(){return call("voice")}
 function moving(){return !!call("moving")}
 function myName(){return String(call("name")||"Sürücü").slice(0,40)}
+// Warning distance: the group admin (the rider who created the Intercom
+// group) chooses it; everybody else follows the admin's value.
+var GAP_KEY="gazon_group_gap_km",GAP_CHOICES=[0.5,1,1.5,2,3,5];
+function isAdmin(){var v=voiceObj();return !!(v&&v.room&&v.host)}
+function ownGap(){var x=0;try{x=Number(localStorage.getItem(GAP_KEY))}catch(e){}return x>=0.2&&x<=20?x:1.5}
+function currentGap(){return isAdmin()?ownGap():(adminGap||1.5)}
+function applyGap(){var g=currentGap();CFG.gapKm=g;CFG.rearmKm=Math.max(0.15,g*0.6)}
 function colorFor(id){if(!colorOf[id])colorOf[id]=COLORS[nextColor++%COLORS.length];return colorOf[id]}
 
 function payload(){
  var p=myPoint();if(!p)return null;
  var fixAt=call("fixAt");if(fixAt&&Date.now()-fixAt>45000)return null;
  var out={lat:+p.lat.toFixed(6),lon:+p.lon.toFixed(6),n:myName(),v:1};
+ if(isAdmin()){out.adm=1;out.gap=ownGap()}
  var h=myHeading();if(h!=null&&isFinite(h))out.h=Math.round(h);
  if(activeRoute()){var off=call("offRouteKm",p);if(off!=null&&isFinite(off)){out.nav=1;out.off=off>CFG.offKm?1:0}}
  return out;
@@ -134,6 +142,7 @@ function tick(){
  var now=Date.now();
  Object.keys(riders).forEach(function(id){if(now-riders[id].t>CFG.goneMs)left(id)});
  paintMarkers();toNative();
+ applyGap();
  if(moving()){
   var alerts=evaluate(riders,myPoint(),myHeading(),activeRoute(),now,selfState);
   if(alerts.length)warn(alerts.map(function(a){return a.text}));
@@ -153,7 +162,9 @@ function receive(from,pos,member){
  r.name=name;r.lat=lat;r.lon=lon;r.t=Date.now();
  r.h=pos.h!=null&&isFinite(Number(pos.h))?Number(pos.h):null;
  r.nav=!!pos.nav;r.off=!!pos.off;
- ensureTimer();paintMarker(from);toNative();
+ var gp=Number(pos.gap);
+ if(pos.adm&&gp>=0.2&&gp<=20){r.admin=true;if(adminGap!==gp){adminGap=gp;applyGap()}adminName=name}
+ ensureTimer();paintMarker(from);toNative();renderList();
  // Timers can be throttled while another screen (native navigation) is in
  // front; incoming positions still arrive, so answer with ours.
  if(Date.now()-lastSend>3500)send();
@@ -169,7 +180,7 @@ function left(id){
  if(markers[id]){try{markers[id].setMap(null)}catch(e){}delete markers[id]}
  renderList();toNative();
 }
-function clear(){Object.keys(riders).forEach(left);riders={};selfState={};}
+function clear(){Object.keys(riders).forEach(left);riders={};selfState={};adminGap=null;adminName="";gapKey="";renderGap();}
 function sendNow(){ensureTimer();setTimeout(send,600)}
 
 function paintMarker(id){
@@ -198,7 +209,32 @@ function warn(texts){
 }
 
 // "Gruptakiler" list on the Intercom screen.
+function renderGap(){
+ var box=document.getElementById("grGroupGap");if(!box)return;
+ var v=voiceObj(),admin=isAdmin(),g=currentGap();
+ var key=(v&&v.room?"r":"")+admin+"|"+g+"|"+adminName;
+ if(key===gapKey&&box.childNodes.length)return;gapKey=key;
+ box.innerHTML="";
+ if(!v||!v.room)return;
+ var t=document.createElement("div");t.className="sub";t.style.margin="2px 0 8px";
+ if(admin){
+  t.textContent="Geride kalma uyarısı mesafesi (grup yöneticisi sensin, tüm grup bu değeri kullanır):";
+  box.appendChild(t);
+  var row=document.createElement("div");row.className="grGapChips";
+  GAP_CHOICES.forEach(function(km){
+   var b=document.createElement("button");b.type="button";b.textContent=String(km).replace(".",",")+" km";
+   if(Math.abs(km-g)<1e-6)b.className="on";
+   b.onclick=function(){try{localStorage.setItem(GAP_KEY,String(km))}catch(e){}applyGap();gapKey="";renderGap();send()};
+   row.appendChild(b);
+  });
+  box.appendChild(row);
+ }else{
+  t.textContent="Geride kalma uyarısı: "+fmtKm(g)+(adminGap?" · grup yöneticisi "+(adminName||"")+" ayarladı":" · varsayılan (grup yöneticisi değiştirebilir)");
+  box.appendChild(t);
+ }
+}
 function renderList(){
+ renderGap();
  var box=document.getElementById("grGroupList");if(!box)return;
  var ids=Object.keys(riders);
  var v=voiceObj(),me=myPoint(),now=Date.now();
@@ -208,7 +244,7 @@ function renderList(){
  ids.sort(function(a,b){return riders[a].name.localeCompare(riders[b].name,"tr")}).forEach(function(id){
   var r=riders[id],row=document.createElement("div");row.className="grGroupRow";
   var dot=document.createElement("i");dot.style.background=colorFor(id);
-  var name=document.createElement("b");name.textContent=r.name;
+  var name=document.createElement("b");name.textContent=r.name+(r.admin?" · yönetici":"");
   var info=document.createElement("span");
   var bits=[];
   if(now-r.t>CFG.staleMs)bits.push("konum gelmiyor");
@@ -230,6 +266,8 @@ function renderList(){
   "#grGroupAlert.show{transform:translate(-50%,0)}#grGroupAlert div+div{margin-top:4px}"+
   ".grGroupRow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line,#2b3039);cursor:pointer}"+
   ".grGroupRow:first-child{border-top:0}.grGroupRow i{width:14px;height:14px;border-radius:50%;flex:0 0 14px;border:2px solid #fff;box-shadow:0 0 0 1px #0003}"+
+  ".grGapChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.grGapChips button{border:1px solid var(--line,#2b3039);background:transparent;color:inherit;border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px}"+
+  ".grGapChips button.on{background:var(--accent,#ff5a1f);border-color:var(--accent,#ff5a1f);color:#fff}"+
   ".grGroupRow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grGroupRow span{font-size:12.5px;color:var(--muted,#949ca8);white-space:nowrap}";
  document.head.appendChild(st);
 })();

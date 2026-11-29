@@ -322,6 +322,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void prepareIntercom(){ runOnUiThread(() -> routeIntercomAudio(true)); }
         @JavascriptInterface public void stopIntercom(){ runOnUiThread(() -> { routeIntercomAudio(false); intercomService(false); }); }
         // Called once the microphone is open: keeps it alive in the background.
+        // Group ride (gazon-group.js): positions for the native navigation map,
+        // and warnings as a toast while that screen is in front.
+        @JavascriptInterface public void groupRiders(String json){
+            if(json==null||json.length()>20000) return;
+            GroupRiders.json=json; GroupRiders.at=System.currentTimeMillis();
+        }
+        @JavascriptInterface public void groupAlert(String text){
+            if(text==null||text.isEmpty()||prefs==null||!prefs.getBoolean("background",false)) return;
+            final String t=text.length()>160?text.substring(0,160):text;
+            runOnUiThread(() -> { try{ Toast.makeText(getApplicationContext(),t,Toast.LENGTH_LONG).show(); }catch(Exception ignored){} });
+        }
         @JavascriptInterface public void startIntercomService(){ runOnUiThread(() -> intercomService(true)); }
         @JavascriptInterface public void setIntercomSpeaker(boolean speaker){
             prefs.edit().putBoolean("intercom_speaker",speaker).apply();

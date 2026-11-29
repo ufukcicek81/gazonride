@@ -63,6 +63,22 @@ public final class NativeNavigationActivity extends Activity {
     private String routeNote = "";
     private TextView totalText;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    // Group ride: the other riders of the Intercom group on this map.
+    private GroupMapLayer groupLayer;
+    private long groupShownAt = -1;
+    private final Runnable groupRefresh = new Runnable() {
+        @Override public void run() {
+            if (closed) return;
+            try {
+                if (groupLayer != null) {
+                    long at = GroupRiders.at;
+                    if (at > 0 && System.currentTimeMillis() - at > 120000) { groupLayer.clear(); groupShownAt = -1; }
+                    else if (at != groupShownAt) { groupLayer.update(GroupRiders.json); groupShownAt = at; }
+                }
+            } catch (Exception ignored) { }
+            ui.postDelayed(this, 2000);
+        }
+    };
     private Navigator.RemainingTimeOrDistanceChangedListener progressListener;
     private Navigator.ArrivalListener arrivalListener;
 
@@ -364,6 +380,10 @@ public final class NativeNavigationActivity extends Activity {
                             // moves the follow-camera centre (and puck) upwards.
                             map.setPadding(0, 0, 0, dp(110));
                             map.followMyLocation(GoogleMap.CameraPerspective.TILTED);
+                            groupLayer = new GroupMapLayer(map, getResources().getDisplayMetrics().density);
+                            groupShownAt = -1;
+                            ui.removeCallbacks(groupRefresh);
+                            ui.post(groupRefresh);
                         });
                     } catch (Exception ignored) { }
                     planNativeRoute();
@@ -620,6 +640,7 @@ public final class NativeNavigationActivity extends Activity {
     }
     @Override protected void onDestroy() {
         ui.removeCallbacks(musicRefresh);
+        ui.removeCallbacks(groupRefresh);
         if (!closed) exitNavigation();
         if (musicController != null) musicController.release();
         if (navigationView != null) navigationView.onDestroy();

@@ -103,7 +103,7 @@ var api={CFG:CFG,havKm:havKm,relation:relation,routeProgress:routeProgress,evalu
 if(typeof module!=="undefined"&&module.exports){module.exports=api;return}
 
 // ---------------------------------------------------------------- browser
-var riders={},selfState={},markers={},colorOf={},nextColor=0,sendTimer=null,lastSay=0;
+var riders={},selfState={},markers={},lastSend=0,colorOf={},nextColor=0,sendTimer=null,lastSay=0;
 function H(){return root.GaZonGroupHost||{}}  // ride state exposed by index.html
 function call(fn,arg){var h=H();try{return typeof h[fn]==="function"?h[fn](arg):undefined}catch(e){return undefined}}
 function myPoint(){var p=call("point");return p&&isFinite(p.lat)&&isFinite(p.lon)?p:null}
@@ -126,13 +126,14 @@ function send(){
  var v=voiceObj();
  if(!v||!v.room||!v.ws||v.ws.readyState!==1)return;
  var pos=payload();if(!pos)return;
+ lastSend=Date.now();
  Object.keys(v.members||{}).forEach(function(id){call("send",{type:"signal",to:id,data:{kind:"ice",pos:pos}})});
 }
 function tick(){
  send();
  var now=Date.now();
  Object.keys(riders).forEach(function(id){if(now-riders[id].t>CFG.goneMs)left(id)});
- paintMarkers();
+ paintMarkers();toNative();
  if(moving()){
   var alerts=evaluate(riders,myPoint(),myHeading(),activeRoute(),now,selfState);
   if(alerts.length)warn(alerts.map(function(a){return a.text}));
@@ -152,12 +153,21 @@ function receive(from,pos,member){
  r.name=name;r.lat=lat;r.lon=lon;r.t=Date.now();
  r.h=pos.h!=null&&isFinite(Number(pos.h))?Number(pos.h):null;
  r.nav=!!pos.nav;r.off=!!pos.off;
- ensureTimer();paintMarker(from);
+ ensureTimer();paintMarker(from);toNative();
+ // Timers can be throttled while another screen (native navigation) is in
+ // front; incoming positions still arrive, so answer with ours.
+ if(Date.now()-lastSend>3500)send();
+}
+// Android native navigation screen draws the same riders (GroupMapLayer).
+function toNative(){
+ var b=root.AndroidBridge;if(!b||typeof b.groupRiders!=="function")return;
+ var now=Date.now(),out=Object.keys(riders).map(function(id){var r=riders[id];return {id:id,name:r.name,lat:r.lat,lon:r.lon,color:colorFor(id),stale:now-r.t>CFG.staleMs}});
+ try{b.groupRiders(JSON.stringify(out))}catch(e){}
 }
 function left(id){
  delete riders[id];
  if(markers[id]){try{markers[id].setMap(null)}catch(e){}delete markers[id]}
- renderList();
+ renderList();toNative();
 }
 function clear(){Object.keys(riders).forEach(left);riders={};selfState={};}
 function sendNow(){ensureTimer();setTimeout(send,600)}
@@ -184,6 +194,7 @@ function warn(texts){
  try{if(navigator.vibrate)navigator.vibrate([180,90,180])}catch(e){}
  var now=Date.now();
  if(now-lastSay>CFG.sayGapMs){lastSay=now;call("speak",texts.join(". "))}
+ var b=root.AndroidBridge;if(b&&typeof b.groupAlert==="function")try{b.groupAlert(texts.join(" · "))}catch(e){}
 }
 
 // "Gruptakiler" list on the Intercom screen.

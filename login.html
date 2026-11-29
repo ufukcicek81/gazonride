@@ -24,7 +24,7 @@ async function social(provider){
 }
 document.getElementById("googleLogin").onclick=function(){social("google")};
 var appleBtn=document.getElementById("appleLogin");if(window.GAZONRIDE_APPLE_ENABLED){appleBtn.onclick=function(){social("apple")};}else{appleBtn.style.display="none";}
-var qs=new URLSearchParams(location.search);if(qs.get("oauth_error")){try{msg.textContent=localStorage.getItem("gazon_oauth_error")||"Sosyal giriş tamamlanamadı.";localStorage.removeItem("gazon_oauth_error")}catch(e){msg.textContent="Sosyal giriş tamamlanamadı."}msg.className="msg error";msg.style.display="block"}
+var qs=new URLSearchParams(location.search);if(qs.get("deleted")==="1"){msg.textContent="Hesabın silindi. GazOnRide'ı kullandığın için teşekkürler.";msg.className="msg";msg.style.display="block"}var qs=new URLSearchParams(location.search);if(qs.get("oauth_error")){try{msg.textContent=localStorage.getItem("gazon_oauth_error")||"Sosyal giriş tamamlanamadı.";localStorage.removeItem("gazon_oauth_error")}catch(e){msg.textContent="Sosyal giriş tamamlanamadı."}msg.className="msg error";msg.style.display="block"}
 submit.onclick=async function(){
  msg.style.display="none";var email=document.getElementById("email").value.trim(),pass=document.getElementById("password").value;
  if(pass.length<6||(mode!=="recovery"&&!email)){msg.textContent=mode==="recovery"?"Yeni şifre en az 6 karakter olmalı.":"E-posta ve en az 6 karakter şifre gerekli.";msg.className="msg error";msg.style.display="block";return}

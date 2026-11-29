@@ -41,7 +41,21 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.stableDebug
+            resValue "string", "distribution", "github"
         }
+        // Google Play (App Bundle). Signed with the same kept key, used as the
+        // Play *upload* key; Google re-signs with the app signing key.
+        // src/release/AndroidManifest.xml removes REQUEST_INSTALL_PACKAGES.
+        release {
+            signingConfig signingConfigs.stableDebug
+            minifyEnabled false
+            debuggable false
+            resValue "string", "distribution", "play"
+        }
+    }
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 }
 

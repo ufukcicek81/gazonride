@@ -149,6 +149,18 @@ async function updatePassword(password){
  var r=await client.auth.updateUser({password:password});
  if(r.error)throw r.error;return true;
 }
+// Google Play: members can delete their account (and everything they
+// stored in the cloud) from the app. Rides kept only on this phone stay.
+async function deleteAccount(){
+ if(!configured)throw new Error("Bulut bağlantısı yok");
+ await ready;if(!state.user)throw new Error("Giriş yapılmamış");
+ var r=await client.rpc("delete_my_account");
+ if(r.error)throw r.error;
+ try{await client.auth.signOut()}catch(e){}
+ try{["gazon_had_account","gazon_profile","gazon_intercom_active_v1"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+ setGuest(false);
+ location.href="login.html?deleted=1";
+}
 async function logout(){setGuest(false);try{localStorage.removeItem("gazon_had_account")}catch(e){}if(configured)await client.auth.signOut();localStorage.removeItem("gazon_profile");location.href="login.html"}
 async function saveProfile(name,bike){
  if(!state.user)throw new Error("Oturum bulunamadı.");
@@ -168,5 +180,5 @@ else{
  client.auth.onAuthStateChange(function(event,session){setTimeout(function(){applySession(session)},0)});
  client.auth.getSession().then(function(r){applySession(r.data.session)}).catch(function(e){console.error(e);if(!resolved){resolved=true;resolveReady(state)}});
 }
-window.GaZonAuth={isGuest:isGuest,setGuest:setGuest,configured:configured,state:state,ready:ready,client:client,register:register,login:login,socialLogin:socialLogin,completeOAuthCallback:completeOAuthCallback,resetPassword:resetPassword,updatePassword:updatePassword,logout:logout,saveProfile:saveProfile,claimFirstAdmin:claimFirstAdmin,openAdmin:openAdmin,requireAdmin:requireAdmin};
+window.GaZonAuth={isGuest:isGuest,setGuest:setGuest,configured:configured,state:state,ready:ready,client:client,register:register,login:login,socialLogin:socialLogin,completeOAuthCallback:completeOAuthCallback,resetPassword:resetPassword,updatePassword:updatePassword,logout:logout,deleteAccount:deleteAccount,saveProfile:saveProfile,claimFirstAdmin:claimFirstAdmin,openAdmin:openAdmin,requireAdmin:requireAdmin};
 })();

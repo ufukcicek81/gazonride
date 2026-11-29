@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GazOnRide Gizlilik</title>
+<meta name="description" content="GazOnRide gizlilik politikası ve hesap silme">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#14171c;--muted:#5d6672;--line:#e1e5ea;--accent:#ff5a1f}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0c10;--card:#12151b;--text:#f3f5f8;--muted:#a0a9b8;--line:#2b3039}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:28px;line-height:1.2;margin:0 0 4px}h1 em{color:var(--accent);font-style:normal}
+h2{font-size:19px;margin:28px 0 8px}p,li{color:var(--text)}.muted{color:var(--muted);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 18px 12px;margin-top:14px}
+ul{padding-left:20px}a{color:var(--accent)}
+</style></head>
+<body><main>
+<h1>GAZON<em>RIDE</em> · Gizlilik Politikası</h1>
+<p class="muted">Son güncelleme: 29 Kasım 2026</p>
+
+<section>
+<p>GazOnRide, motosiklet sürücüleri için navigasyon, sürüş kaydı, grup sürüşü ve intercom uygulamasıdır. Bu sayfa hangi verileri neden kullandığımızı, kimlerle paylaşıldığını ve verilerini nasıl silebileceğini açıklar. Verilerini satmıyoruz ve reklam için kullanmıyoruz.</p>
+</section>
+
+<section>
+<h2>Topladığımız ve kullandığımız veriler</h2>
+<ul>
+<li><b>Konum (hassas konum):</b> haritada yerini göstermek, rota ve sesli yönlendirme için, sürüşünü kaydetmek için (sürüş sırasında uygulama arka plandayken de, bildirim çubuğunda görünür bir hizmetle) ve grup sürüşünde gruptakilerin seni haritada görmesi için.</li>
+<li><b>Mikrofon:</b> yalnızca Intercom açıkken, gruptaki sürücülerle canlı konuşma için. Ses kaydedilmez ve saklanmaz.</li>
+<li><b>Hesap bilgileri (üye olursan):</b> e-posta adresin, adın/takma adın, motosiklet bilgilerin ve isteğe bağlı profil fotoğrafın. Google ile girişte Google'dan ad ve e-posta alınır.</li>
+<li><b>Sürüşler ve paylaşımlar:</b> sürüşlerin önce telefonunda saklanır. Üyeysen son sürüşlerinin bir kopyası buluta yedeklenir. Paylaştığın rotalar, fotoğraflar, yorumlar ve beğeniler diğer kullanıcılara gösterilir.</li>
+<li><b>Grup ve intercom geçmişi:</b> katıldığın gruplar ve intercom oturumları (grup kodu ve tarih).</li>
+<li><b>Kullanım bilgisi:</b> son giriş zamanı (yönetim panelinde aktif üyeleri görmek için).</li>
+</ul>
+<p>Müzik kontrolü için telefonundaki müzik uygulamasına yalnızca çal/duraklat/geç komutları gönderilir; bildirimlerin okunmaz.</p>
+</section>
+
+<section>
+<h2>Verilerin işlendiği hizmetler</h2>
+<ul>
+<li><b>Google</b> (Haritalar, Navigasyon, Google ile giriş): harita, rota ve yönlendirme için konumun ve aradığın yerler Google'a gider.</li>
+<li><b>Supabase:</b> üyelik, profil, buluttaki sürüşler ve topluluk paylaşımları için veritabanı.</li>
+<li><b>Intercom sunucusu (Render) ve ses aktarım sunucusu:</b> grup bağlantısını kurmak ve gruptakilere anlık konumunu iletmek için. Konumlar ve ses saklanmaz; sadece o an gruptakilere aktarılır.</li>
+<li><b>Open-Meteo:</b> rota üzerindeki hava durumu için rota noktaları (konum) gönderilir.</li>
+<li><b>OSRM (router.project-osrm.org):</b> sürüş tekrarında izini yola oturtmak için sürüş noktaları gönderilir.</li>
+<li><b>Wikimedia:</b> rota ve yer fotoğrafları buradan yüklenir.</li>
+</ul>
+<p>Bağlantılar şifrelidir (HTTPS/WSS; intercom sesi WebRTC ile şifreli aktarılır).</p>
+</section>
+
+<section>
+<h2>Saklama süresi</h2>
+<p>Hesabın açık olduğu sürece hesap ve bulut verilerini saklarız. Telefonda kayıtlı sürüşler, sen silene veya uygulamayı kaldırana kadar telefonunda kalır. Grup konumları ve intercom sesi saklanmaz.</p>
+</section>
+
+<section id="hesap-silme">
+<h2>Hesabını ve verilerini silme</h2>
+<p><b>Uygulamadan:</b> Profil → <b>Hesabımı sil</b>. Hesabın ve bulutta saklanan verilerin (profil, buluttaki sürüşler, paylaşımların, yorumların, beğenilerin, grup üyeliklerin) hemen ve kalıcı olarak silinir.</p>
+<p><b>Uygulama yüklü değilse:</b> <a href="https://ufukcicek81.github.io/gazonride/beta/login.html">GazOnRide web sürümüne</a> tarayıcıdan giriş yap, Profil → Hesabımı sil. Giriş yapamıyorsan Google Play'deki GazOnRide sayfasında yazan geliştirici e-posta adresine "hesabımı silin" diye yaz. Talebin en geç 30 gün içinde yerine getirilir.</p>
+<p>Sadece bir sürüşü veya paylaşımı silmek için ilgili kaydın menüsündeki sil düğmesini kullanabilirsin.</p>
+</section>
+
+<section>
+<h2>Çocuklar</h2>
+<p>GazOnRide 13 yaşından küçükler için tasarlanmamıştır ve bilerek onlardan veri toplamaz.</p>
+</section>
+
+<section>
+<h2>İletişim ve değişiklikler</h2>
+<p>Sorular için Google Play'deki GazOnRide sayfasında yazan geliştirici e-posta adresine yazabilirsin. Bu politika değişirse bu sayfa güncellenir ve tarih yenilenir.</p>
+</section>
+</main></body></html>

@@ -63,7 +63,7 @@ jobs:
 
   android-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     permissions:
       contents: write
     steps:
@@ -179,6 +179,32 @@ jobs:
           make_latest: false
           body: "Test sürümü · ${{ github.ref_name }} @ ${{ github.sha }} · android@${{ env.ANDROID_SHA }} · Normal kullanıcılara güncelleme olarak sunulmaz."
           files: GaZonRide-beta.apk
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Google Play: App Bundle of the same commit (release build, no in-app
+      # APK updater). Signed with the kept key = Play upload key. Uploaded to
+      # Play Console by hand (Dahili test); fixed link for the phone.
+      - name: Build Play App Bundle (.aab)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/')
+        working-directory: android
+        env:
+          GAZONRIDE_NAVIGATION_API_KEY: ${{ secrets.GAZONRIDE_NAVIGATION_API_KEY }}
+        run: |
+          gradle --no-daemon bundleRelease -PbuildCode=$((5000 + ${{ github.run_number }})) -PbuildName=1.0.${{ github.run_number }} -PwebChannel=beta -PbuildCommit=${{ github.sha }} -PbuildAndroidCommit=${{ env.ANDROID_SHA }}
+          cp app/build/outputs/bundle/release/app-release.aab ../GazOnRide-play.aab
+          ls -la ../GazOnRide-play.aab
+      - name: Publish Play bundle (pre-release, fixed link)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: play-latest
+          name: GazOnRide Google Play paketi (.aab)
+          prerelease: true
+          make_latest: false
+          body: "Google Play Console'a yüklenecek paket · sürüm kodu ${{ github.run_number }} (+5000) · ${{ github.ref_name }} @ ${{ github.sha }}. Telefona kurulmaz; Play Console → Test → Dahili test → Yeni sürüm."
+          files: GazOnRide-play.aab
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

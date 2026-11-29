@@ -877,7 +877,11 @@ public class MainActivity extends Activity {
         catch (NumberFormatException ignored){ return -1; }
     }
 
+    // Play Store build: Play updates the app; it must never download or
+    // install APKs itself (and has no REQUEST_INSTALL_PACKAGES).
+    private boolean playBuild(){ return "play".equals(getString(R.string.distribution)); }
     private void checkForNativeUpdate(){
+        if(playBuild()) return;
         if(prefs==null || prefs.getBoolean("ride_active",false) || nativeUpdateCheckRunning) return;
         long now=System.currentTimeMillis();
         if(now-prefs.getLong("native_update_last_check_ms",0L)<NATIVE_UPDATE_CHECK_INTERVAL_MS) return;
@@ -951,6 +955,7 @@ public class MainActivity extends Activity {
     private static final String BETA_APK_URL = "https://github.com/ufukcicek81/gazonride/releases/download/beta-latest/GaZonRide-beta.apk";
     private volatile boolean betaCheckRunning = false;
     private void checkForBetaUpdate(){
+        if(playBuild()) return;
         String own=getString(R.string.build_commit);
         if(prefs==null || betaCheckRunning || own.isEmpty() || !"beta".equals(getString(R.string.default_web_channel))) return;
         if(prefs.getBoolean("ride_active",false)) return;
@@ -1013,6 +1018,7 @@ public class MainActivity extends Activity {
      * to cache/share and is installed through ShareProvider. */
     private volatile boolean updateRunning=false, updateCancelled=false;
     private void startNativeUpdateDownload(final String apkUrl){
+        if(playBuild()) return;
         if(updateRunning){ Toast.makeText(this,"Güncelleme zaten indiriliyor.",Toast.LENGTH_SHORT).show(); return; }
         // A DownloadManager job left over from an older build (possibly stuck).
         long old=prefs.getLong("update_download_id",-1L);

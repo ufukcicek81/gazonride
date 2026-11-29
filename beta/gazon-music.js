@@ -59,14 +59,23 @@ function update(){
  $("grMusicArtist").textContent=state.artist||(session?"Müzik uygulaması açık":"Spotify veya YouTube Music’ten başlat");
  $("grMusicProvider").textContent=state.provider||(native?"Android müzik oynatıcısı":"Web sürümü");
  $("grMusicToggle").innerHTML=icon(state.playing?"pause":"play_arrow");
- ["grMusicPrev","grMusicToggle","grMusicNext"].forEach(function(id){$(id).disabled=!native||!access||!session});
+ // Without Notification access the buttons still work (media keys); only
+ // the song title needs the permission.
+ var keys=native&&(access?session:!!state.keys);
+ if(native&&!access&&state.musicActive!=null)state.playing=!!state.musicActive;
+ $("grMusicToggle").innerHTML=icon(state.playing?"pause":"play_arrow");
+ if(native&&!access){
+  $("grMusicTitle").textContent=state.musicActive?"Müzik çalıyor":"Müzik duraklatıldı";
+  $("grMusicArtist").textContent="Şarkı adı için aşağıdaki izni ver (isteğe bağlı)";
+ }
+ ["grMusicPrev","grMusicToggle","grMusicNext"].forEach(function(id){$(id).disabled=!keys});
  var status=$("grMusicStatus"),permission=$("grMusicPermission");
  permission.hidden=native&&access;
  if(!native){
   status.textContent="Web sürümünde müzik çalmaya devam edebilirsin ancak uygulama içi kontrol ve otomatik kısılma için güncel Android APK gereklidir.";
   $("grMusicGrant").disabled=true;
  }else if(!access){
-  status.textContent="Android Bildirim erişimini aç, sonra GazOnRide’a dön. İzin verilmeden diğer uygulamalar kontrol edilemez.";
+  status.textContent=state.keys?"Çal / duraklat / şarkı geç çalışır. Şarkı adını görmek için Android Bildirim erişimini açabilirsin.":"Android Bildirim erişimini aç, sonra GazOnRide’a dön.";
   $("grMusicGrant").disabled=false;
  }else if(!session){
   status.textContent="Hazır. Spotify veya YouTube Music’i başlatıp bir şarkı aç.";

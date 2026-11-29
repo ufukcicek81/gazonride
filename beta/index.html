@@ -2080,7 +2080,13 @@ function stopNavigation(){
 }
 
 function closeScreen(){var x=$("screen");x.classList.remove("active");x.innerHTML="";if(document.body.classList.contains("mode-overlay")){setMode("discover");setDiscoverFilter("discover")}window.scrollTo({top:0,behavior:"smooth"});}
-var voice={ws:null,room:"",id:"",stream:null,mic:false,peers:{},host:false,session:0,retryTimer:null,retryCount:0,audioBlocked:false};
+var voice={ws:null,room:"",id:"",stream:null,mic:false,peers:{},members:{},host:false,session:0,retryTimer:null,retryCount:0,audioBlocked:false};
+// The joined room survives closing the app: reopening rejoins by itself
+// (riders kept having to reconnect by hand after leaving the app).
+var VOICE_ACTIVE_KEY="gazon_intercom_active_v1",VOICE_RESUME_MS=4*3600*1000;
+function rememberVoiceRoom(){try{if(voice.room)localStorage.setItem(VOICE_ACTIVE_KEY,JSON.stringify({room:voice.room,host:!!voice.host,at:Date.now()}))}catch(e){}}
+function forgetVoiceRoom(){try{localStorage.removeItem(VOICE_ACTIVE_KEY)}catch(e){}}
+function savedVoiceRoom(){try{var v=JSON.parse(localStorage.getItem(VOICE_ACTIVE_KEY)||"null");if(v&&/^[A-Z0-9_-]{4,32}$/.test(String(v.room||""))&&Date.now()-Number(v.at||0)<VOICE_RESUME_MS)return v}catch(e){}return null}
 var VOICE_WS="wss://gazonride-voice.onrender.com",VOICE_HTTP="https://gazonride-voice.onrender.com";
 // The free signaling server sleeps when idle; wake it as soon as the rider
 // opens Intercom so "Gruba Katıl" does not wait ~40 s.
@@ -2201,6 +2207,10 @@ async function flushVoiceIce(pc){
 }
 async function handleSignal(m){
  var d=m&&m.data;if(!d||!m.from||m.from===voice.id)return;
+ // Group positions (gazon-group.js). The deployed signaling server relays
+ // only offer/answer/ice, so they travel as an "ice" message without a
+ // candidate, which older app versions ignore.
+ if(d.pos){if(window.GaZonGroup)GaZonGroup.receive(m.from,d.pos,voice.members[m.from]);return}
  var pc=pcFor(m.from,false);if(!pc)return;
  try{
   if(d.kind==="offer"){
@@ -2268,7 +2278,9 @@ function voiceUI(){
  '<div class="statRow" style="margin-top:10px"><div class="statBox"><b id="voiceState">Bağlı değil</b><span class="sub">Ses durumu</span></div>'+
  '<div class="statBox"><b id="voiceCount">0</b><span class="sub">Ses bağlantısı kurulu sürücü</span></div></div>'+
  '<div class="sub" id="voiceCode" style="margin-top:10px">Bağlantı kodu: —</div>'+
- '<div class="sub" id="voiceRelay">'+(voice.turn?"Mobil veri aktarımı (TURN) etkin.":"Mobil veride bağlantı için aktarım sunucusu (TURN) kontrol ediliyor…")+'</div></div>';
+ '<div class="sub" id="voiceRelay">'+(voice.turn?"Mobil veri aktarımı (TURN) etkin.":"Mobil veride bağlantı için aktarım sunucusu (TURN) kontrol ediliyor…")+'</div></div>'+
+ '<div class="screenCard"><b>Gruptakiler</b><div class="sub" style="margin:4px 0 6px">Sürüşte haritada görünürler. Geride kalan, rotadan sapan veya konumu gelmeyen olursa sesli uyarı verilir.</div><div id="grGroupList"></div></div>'+
+ (ios&&(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))?'<div class="screenCard"><b>iPhone: arka planda ses</b><div class="sub">Ana ekrana eklenen uygulama arka plana alınınca iPhone sesi keser (Apple kısıtlaması). Telefonu cebe koyarken veya başka uygulamaya geçerken konuşmaya devam etmek için GazOnRide\'ı <b>Safari\'den</b> aç.</div><a class="screenBtn dark" style="display:block;text-align:center;text-decoration:none" href="x-safari-'+location.href.split("#")[0]+'">Safari\'de aç</a></div>':"");
 }
 function setupVoice(){
  wakeVoiceServer();loadVoiceIce();
@@ -2278,6 +2290,7 @@ function setupVoice(){
  $("micBtn").onclick=toggleMic;
  $("voiceAudioEnable").onclick=function(){playVoiceTestTone();unlockRemoteAudio();var h=$("voiceAudioHint");if(h)h.textContent="Bip sesi duyduysan hoparlör / kask çıkışı çalışıyor.";};
  paintMic();if(voice.room)startVoiceMeters();
+ if(window.GaZonGroup)GaZonGroup.renderList();
  var spk=$("voiceSpeaker");
  if(spk){
   var paintSpeaker=function(){var on=localStorage.getItem("gazon_intercom_speaker")!=="0",l=$("voiceSpeakerLabel");if(l)l.textContent=on?"Ses: Hoparlör (değiştir)":"Ses: Ahize (değiştir)"};
@@ -2309,7 +2322,7 @@ function connectVoiceSocket(){
  voiceState("Intercom sunucusuna bağlanılıyor…");
  ws.onopen=function(){
   if(session!==voice.session||voice.ws!==ws){ws.close();return}
-  voice.retryCount=0;
+  voice.retryCount=0;voice.members={};
   var relay=$("voiceRelay");if(relay)relay.textContent=voice.turn?"Mobil veri aktarımı (TURN) etkin.":"TURN yok: mobil veride bağlantı kurulamayabilir, Wi-Fi'de çalışır.";
   sendSignal({type:"join",room:voice.room,id:voice.id,name:(window.getRiderProfile&&getRiderProfile().name)||"GazOnRide"});
   var code=$("voiceCode");if(code)code.textContent=voice.room;
@@ -2322,22 +2335,43 @@ function connectVoiceSocket(){
   if(session!==voice.session||voice.ws!==ws)return;
   var m;try{m=JSON.parse(ev.data)}catch(e){return}
   if(m.type==="members"){
-   (m.members||[]).forEach(function(p){if(p.id!==voice.id)pcFor(p.id,true)});
+   (m.members||[]).forEach(function(p){if(p.id!==voice.id){voice.members[p.id]={name:String(p.name||"Sürücü")};pcFor(p.id,true)}});
+   if(window.GaZonGroup)GaZonGroup.sendNow();
    updateVoiceCount();
   }else if(m.type==="peer-joined"){
+   if(m.id&&m.id!==voice.id)voice.members[m.id]={name:String(m.name||"Sürücü")};
+   if(window.GaZonGroup)GaZonGroup.sendNow();
    updateVoiceCount();
   }else if(m.type==="error"){
    voiceState(m.message||"Intercom sunucu hatası");
    if(ws.readyState===WebSocket.OPEN)ws.close();
    stopVoice();
   }else if(m.type==="signal")await handleSignal(m);
-  else if(m.type==="peer-left"){cleanupVoicePeer(m.id);updateVoiceCount()}
+  else if(m.type==="peer-left"){delete voice.members[m.id];if(window.GaZonGroup)GaZonGroup.left(m.id);cleanupVoicePeer(m.id);updateVoiceCount()}
  };
  ws.onerror=function(){if(session===voice.session&&voice.ws===ws)voiceState("Intercom sunucusu bağlantı hatası")};
  ws.onclose=function(){
   if(session!==voice.session||voice.ws!==ws)return;
-  voice.ws=null;cleanupAllVoicePeers();scheduleVoiceReconnect();
+  voice.ws=null;voice.members={};cleanupAllVoicePeers();scheduleVoiceReconnect();
  };
+}
+// Fresh signaling connection + calls (new rider id; the others drop the old
+// one when its socket closes). Used when the app comes back from the
+// background or the network changes and the old connection is half dead.
+function refreshVoiceConnection(){
+ if(!voice.room)return;
+ var old=voice.ws;voice.ws=null;voice.members={};
+ if(old){try{old.close()}catch(e){}}
+ cleanupAllVoicePeers();
+ if(voice.retryTimer){clearTimeout(voice.retryTimer);voice.retryTimer=null}
+ voice.lastRefresh=Date.now();
+ connectVoiceSocket();
+}
+function voiceNeedsRefresh(){
+ if(!voice.room)return false;
+ if(!voice.ws||voice.ws.readyState===WebSocket.CLOSED||voice.ws.readyState===WebSocket.CLOSING)return true;
+ var bad=Object.keys(voice.peers).some(function(k){var pc=voice.peers[k];return pc&&(pc.connectionState==="failed"||pc.connectionState==="disconnected"||pc.iceConnectionState==="failed")});
+ return bad;
 }
 async function ensureMic(){
  if(voice.stream&&voice.stream.getAudioTracks().some(function(t){return t.readyState==="live"}))return voice.stream;
@@ -2400,11 +2434,13 @@ async function startVoice(code,host){
   stream.getAudioTracks().forEach(function(t){t.enabled=true});
   paintMic();startVoiceMeters();
   saveIntercomHistory(code,host);
+  rememberVoiceRoom();
   connectVoiceSocket();
  }catch(e){
   console.warn("Mic permission/connection",e);
   var msg=e&&e.name==="NotAllowedError"?"Mikrofon izni reddedildi. iPhone ayarlarını kontrol et.":"Mikrofon açılamadı: "+String(e&&e.message||"İzin ya da cihaz hatası");
   voiceState(msg);
+  if(voice.resuming)showVoiceResume(code);
   if(window.AndroidBridge&&typeof AndroidBridge.stopIntercom==="function")
    try{AndroidBridge.stopIntercom()}catch(stopError){}
  }
@@ -2459,6 +2495,8 @@ function playVoiceTestTone(){
  }catch(e){}
 }
 async function toggleMic(){
+ var resume=$("voiceDock")&&$("voiceDock").dataset.resume;
+ if(!voice.room&&resume){delete $("voiceDock").dataset.resume;startVoice(resume,false);return}
  if(!voice.room){voiceState("Önce grup oluştur veya katıl");return}
  try{
   if(window.AndroidBridge&&typeof AndroidBridge.prepareIntercom==="function")
@@ -2478,13 +2516,16 @@ function stopVoice(releaseNative){
  if(voice.retryTimer){clearTimeout(voice.retryTimer);voice.retryTimer=null}
  if(voice.ws){try{voice.ws.close()}catch(e){}voice.ws=null}
  cleanupAllVoicePeers();
- voice.room="";voice.id="";voice.host=false;voice.mic=false;voice.retryCount=0;
+ voice.room="";voice.id="";voice.host=false;voice.mic=false;voice.retryCount=0;voice.members={};
+ if(window.GaZonGroup)GaZonGroup.clear();
+ // Only a real "leave" forgets the room (startVoice also calls stopVoice(false)).
+ if(releaseNative!==false)forgetVoiceRoom();
  if(voice.stream){
   voice.stream.getTracks().forEach(function(track){try{track.stop()}catch(e){}});
   voice.stream=null;
  }
  document.querySelectorAll('audio[id^="remote-"]').forEach(function(a){a.remove()});
- var dock=$("voiceDock");if(dock)dock.classList.remove("active");
+ var dock=$("voiceDock");if(dock){dock.classList.remove("active");delete dock.dataset.resume}
  var mic=$("micBtn");if(mic){mic.classList.remove("active");mic.innerHTML='<span class="mi">mic</span>'}
  var count=$("voiceCount");if(count)count.textContent="0";
  voiceState("Bağlı değil");
@@ -2492,13 +2533,46 @@ function stopVoice(releaseNative){
   try{AndroidBridge.stopIntercom()}catch(e){}
 }
 document.addEventListener("visibilitychange",function(){
- if(document.visibilityState!=="visible"||!voice.room)return;
- // iOS may suspend WebRTC signaling while locked. Rejoin the room on return.
- if(!voice.ws||voice.ws.readyState===WebSocket.CLOSED)connectVoiceSocket();
+ if(document.visibilityState!=="visible"){voice.hiddenAt=Date.now();return}
+ if(!voice.room)return;
+ var away=voice.hiddenAt?Date.now()-voice.hiddenAt:0;voice.hiddenAt=0;
+ // iOS suspends WebRTC and the socket in the background; after a while the
+ // socket can look open but be dead. Reconnect unless every call is fine.
+ var anyPeer=Object.keys(voice.peers).length>0;
+ if(voiceNeedsRefresh()||(away>20000&&!anyPeer))refreshVoiceConnection();
  if(voice.stream&&!voice.stream.getAudioTracks().some(function(t){return t.readyState==="live"}))
   recoverMic();
+ unlockRemoteAudio();
  if(voice.audioBlocked)voiceAudioHint();
 });
+window.addEventListener("online",function(){if(voice.room)setTimeout(refreshVoiceConnection,800)});
+// Watchdog: a call that stays failed/disconnected is rebuilt (the ICE restart
+// alone often never recovers on mobile networks).
+setInterval(function(){
+ if(!voice.room)return;
+ rememberVoiceRoom();
+ if(voice.retryTimer||Date.now()-(voice.lastRefresh||0)<20000)return;
+ if(voice.ws&&voice.ws.readyState===WebSocket.CONNECTING)return;
+ if(voiceNeedsRefresh()){
+  voice.badSince=voice.badSince||Date.now();
+  if(Date.now()-voice.badSince>12000){voice.badSince=0;refreshVoiceConnection()}
+ }else voice.badSince=0;
+},4000);
+// Reopened app: rejoin the room the rider was in (unless they left it).
+function showVoiceResume(code){
+ var dock=$("voiceDock");if(!dock)return;
+ dock.classList.add("active");
+ var t=$("voiceDockTitle");if(t)t.textContent="Intercom · "+code;
+ voiceState("Yeniden bağlanmak için dokun");
+ dock.dataset.resume=code;
+}
+function resumeSavedVoice(){
+ var v=savedVoiceRoom();if(!v||voice.room)return;
+ voice.resuming=true;
+ voiceState("Intercom'a yeniden bağlanılıyor…");
+ startVoice(v.room,!!v.host).finally(function(){voice.resuming=false});
+}
+setTimeout(resumeSavedVoice,1500);
 function readJsonArray(key){try{var a=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
 function showFavoritesScreen(){
  var favs=readJsonArray("gazon_favorites_v1"),x=$("screen");setMode("overlay");x.classList.add("active");
@@ -2817,6 +2891,16 @@ function boot(){
  startGPS();
  
 }
+// Read-only view of the ride state for gazon-group.js (this script is a closure).
+window.GaZonGroupHost={
+ point:function(){return currentPoint},fixAt:function(){return navLastLocationFixAt},
+ heading:function(){return headingReady?lastHeading:null},
+ route:function(){return navActive&&navPathPoints.length>1?navPathPoints:null},
+ offRouteKm:function(p){return distanceToActiveRouteKm(p)},
+ moving:function(){return !!(riding||navActive)},map:function(){return map},
+ voice:function(){return voice},send:function(m){sendSignal(m)},speak:function(t){speakGuidance(t)},
+ name:function(){try{return getRiderProfile().name}catch(e){return ""}}
+};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
 </script>
@@ -2832,6 +2916,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="gazon-myroutes.js?v=20261023-mr1"></script>
 <script src="gazon-marks.js?v=20261013-quick1"></script>
 <script src="gazon-moto-routes.js?v=20261014-brand1"></script>
+<script src="gazon-group.js?v=20261129-grp1"></script>
 <script src="gazon-ui.js?v=20261122-ride1"></script>
 </body>
 </html>

@@ -159,6 +159,9 @@ public final class MusicController {
             out.put("package", "");
             out.put("duration", 0);
             out.put("position", 0);
+            // Media keys work without access; "playing" from the audio system.
+            out.put("keys", audio != null);
+            try { out.put("musicActive", audio != null && audio.isMusicActive()); } catch (Exception ignored) {}
             MediaController player = currentController();
             if (player == null) return out.toString();
             String pkg = player.getPackageName();
@@ -184,9 +187,34 @@ public final class MusicController {
         return out.toString();
     }
 
+    /* Without Notification access (often blocked for apps installed outside
+     * Play: "restricted setting") the buttons did nothing. Media keys reach
+     * the player that is playing (or played last) without any permission. */
+    private boolean mediaKey(String command) {
+        if (audio == null || command == null) return false;
+        int code;
+        switch (command) {
+            case "toggle": code = android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE; break;
+            case "play": code = android.view.KeyEvent.KEYCODE_MEDIA_PLAY; break;
+            case "pause": code = android.view.KeyEvent.KEYCODE_MEDIA_PAUSE; break;
+            case "next": code = android.view.KeyEvent.KEYCODE_MEDIA_NEXT; break;
+            case "previous": code = android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS; break;
+            default: return false;
+        }
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            audio.dispatchMediaKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN, code, 0));
+            audio.dispatchMediaKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_UP, code, 0));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public void command(String command) {
         MediaController controller = currentController();
-        if (controller == null || command == null) return;
+        if (command == null) return;
+        if (controller == null) { mediaKey(command); return; }
         try {
             MediaController.TransportControls transport = controller.getTransportControls();
             PlaybackState state = controller.getPlaybackState();

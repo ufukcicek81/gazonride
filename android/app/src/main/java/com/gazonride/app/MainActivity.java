@@ -672,9 +672,11 @@ public class MainActivity extends Activity {
     }
 
     private volatile String intercomRoute = "";
+    private volatile boolean intercomOn = false;
     private void intercomService(boolean on){
         Intent i=new Intent(this,IntercomService.class);
         try{
+            intercomOn=on;
             if(!on){ stopService(i); return; }
             // A microphone foreground service without the permission crashes on Android 14.
             if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) return;
@@ -1130,8 +1132,10 @@ public class MainActivity extends Activity {
         super.onPause();
         prefs.edit().putBoolean("background",true).apply();
         boolean activeRide=prefs.getBoolean("ride_active",false);
-        // Background ride points come from RideLocationService.
-        stopNativeLocation();
+        // Background ride points come from RideLocationService. With the
+        // intercom on, keep feeding positions to the page so the group still
+        // sees this rider while another app (e.g. Maps) is in front.
+        if(!intercomOn) stopNativeLocation();
         if(!activeRide && sensorManager!=null) sensorManager.unregisterListener(leanSensorListener);
     }
     @Override protected void onResume(){

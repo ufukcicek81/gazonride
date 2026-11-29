@@ -1200,13 +1200,21 @@ window.addEventListener("popstate",function(e){
  if(mode==="discover")setDiscoverFilter("discover");
  gazonHistoryApplying=false;
 });
+// Screen stays on (navigation screen; iPhone also stops the intercom when
+// the screen locks). The lock is dropped by the system on every app switch,
+// so it is taken again on return and on the next tap (Safari may require one).
 async function requestWakeLock(){
- try{if("wakeLock" in navigator){wakeLock=await navigator.wakeLock.request("screen");}}catch(e){}
+ try{
+  if(!("wakeLock" in navigator)||document.visibilityState!=="visible")return;
+  if(wakeLock&&!wakeLock.released)return;
+  wakeLock=await navigator.wakeLock.request("screen");
+  wakeLock.addEventListener("release",function(){setTimeout(function(){if(document.visibilityState==="visible")requestWakeLock()},1000)});
+ }catch(e){}
 }
+document.addEventListener("pointerdown",function(){if(!wakeLock||wakeLock.released)requestWakeLock()},true);
 document.addEventListener("visibilitychange",function(){
  if(document.visibilityState==="visible"){
-  // iOS suspends WebSockets in the background: reconnect intercom at once.
-  try{if(voice.room&&(!voice.ws||voice.ws.readyState!==WebSocket.OPEN)){if(voice.retryTimer){clearTimeout(voice.retryTimer);voice.retryTimer=null}connectVoiceSocket()}}catch(e){}
+  // Intercom reconnects in its own visibility handler (refreshVoiceConnection).
   requestWakeLock();
   try{if(!riding&&window.AndroidBridge&&typeof AndroidBridge.isRideActive==="function"&&AndroidBridge.isRideActive())restoreActiveRideFromNative()}catch(e){}
  }
@@ -2271,6 +2279,7 @@ function voiceUI(){
  '<button class="screenBtn dark" type="button" id="voiceAudioEnable"><span class="mi">volume_up</span> Sesi Aç / Test Et</button>'+
  (window.AndroidBridge&&typeof AndroidBridge.setIntercomSpeaker==="function"?'<button class="screenBtn dark" type="button" id="voiceSpeaker"><span class="mi">speaker_phone</span> <span id="voiceSpeakerLabel">Hoparlör</span></button>':"")+
  '<div class="sub" id="voiceAudioHint">Karşı tarafı duymuyorsan Sesi Aç düğmesine dokun.</div>'+
+ (ios?'<div class="sub"><b>iPhone: ekranı kilitleme.</b> Ekran kilitlenince iPhone intercom sesini durdurur (Apple kısıtlaması). GazOnRide ekranı açık tutar; yan tuşa basıp kilitleme. Ekranı karartmak istersen parlaklığı kıs. Kilitlenirse açtığında intercom kendiliğinden yeniden bağlanır.</div>':"")+
  (ios?'<div class="sub">iPhone: Mikrofon açıkken ses kulak ahizesinden gelir (kısık duyulur). Kask Bluetooth\'unu bağla ya da telefonu kulağına götür. Kontrol Merkezi\'nden ses çıkışını seçebilirsin.</div>':"")+
  '</div><div class="screenCard"><b>Grup bağlantısı</b>'+
  '<input class="input" id="roomCode" placeholder="Grup kodu (örn. GAZON123)">'+
@@ -2279,7 +2288,7 @@ function voiceUI(){
  '<div class="statBox"><b id="voiceCount">0</b><span class="sub">Ses bağlantısı kurulu sürücü</span></div></div>'+
  '<div class="sub" id="voiceCode" style="margin-top:10px">Bağlantı kodu: —</div>'+
  '<div class="sub" id="voiceRelay">'+(voice.turn?"Mobil veri aktarımı (TURN) etkin.":"Mobil veride bağlantı için aktarım sunucusu (TURN) kontrol ediliyor…")+'</div></div>'+
- '<div class="screenCard"><b>Gruptakiler</b><div class="sub" style="margin:4px 0 6px">Sürüşte haritada görünürler. Geride kalan, rotadan sapan veya konumu gelmeyen olursa sesli uyarı verilir.</div><div id="grGroupList"></div></div>'+
+ '<div class="screenCard"><b>Gruptakiler</b><div class="sub" style="margin:4px 0 6px">Sürüşte haritada görünürler. Geride kalan, rotadan sapan veya konumu gelmeyen olursa sesli uyarı verilir.</div><div id="grGroupGap"></div><div id="grGroupList"></div></div>'+
  (ios&&(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))?'<div class="screenCard"><b>iPhone: arka planda ses</b><div class="sub">Ana ekrana eklenen uygulama arka plana alınınca iPhone sesi keser (Apple kısıtlaması). Telefonu cebe koyarken veya başka uygulamaya geçerken konuşmaya devam etmek için GazOnRide\'ı <b>Safari\'den</b> aç.</div><a class="screenBtn dark" style="display:block;text-align:center;text-decoration:none" href="x-safari-'+location.href.split("#")[0]+'">Safari\'de aç</a></div>':"");
 }
 function setupVoice(){
@@ -2916,7 +2925,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="gazon-myroutes.js?v=20261023-mr1"></script>
 <script src="gazon-marks.js?v=20261013-quick1"></script>
 <script src="gazon-moto-routes.js?v=20261014-brand1"></script>
-<script src="gazon-group.js?v=20261129-grp1"></script>
+<script src="gazon-group.js?v=20261129-grp2"></script>
 <script src="gazon-ui.js?v=20261122-ride1"></script>
 </body>
 </html>

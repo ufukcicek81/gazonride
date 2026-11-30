@@ -469,3 +469,20 @@ body.gr-myroutes-active #grSocial,body.gr-myroutes-active #grMyRides,body.gr-myr
 body.mode-ride .voiceDock{display:none!important}
 .mapBtn.gr-ic-live{background:#16A34A!important;color:#fff!important;border-color:#16A34A!important;box-shadow:0 0 0 4px rgba(22,163,74,.25)}
 .mapBtn.gr-ic-live.muted{background:#6B7280!important;border-color:#6B7280!important;box-shadow:none}
+
+/* Route sheet (dark): the weather card made the flex column overflow, so the
+ * route options were squeezed under "navigasyona başla"; the card and its
+ * chips were light with white text (temperature invisible). */
+body.mode-navigation:not(.guidance-active) #navChoices.active{max-height:min(48dvh,440px)!important}
+body.mode-navigation:not(.guidance-active) #navChoices.active>*{flex-shrink:0}
+body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-route{background:#161c25!important;border-color:#343d4b!important;color:#f3f5f8!important}
+body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-pt{background:#0e131a!important;border-color:#343d4b!important;color:#f3f5f8!important}
+body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-pt.bad{border-color:rgba(248,113,113,.7)!important}
+body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-pt b{color:#fff!important}
+body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-head small,
+body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-pt small,
+body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-pt em,
+body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-src{color:#a8b4c1!important}
+/* Planning a route: the music button sat on top of the sheet. It is back
+ * once guidance starts (and on every other screen). */
+body.mode-navigation:not(.guidance-active):not(.gr-music-open) #grMusic{display:none!important}

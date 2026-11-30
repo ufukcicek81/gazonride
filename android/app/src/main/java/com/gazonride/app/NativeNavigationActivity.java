@@ -549,10 +549,15 @@ public final class NativeNavigationActivity extends Activity {
             boolean session = state.optBoolean("hasSession",false);
             String song = state.optString("title","");
             String provider = state.optString("provider","");
+            // Without notification access there is no session info, but the
+            // buttons still work through media keys (MusicController.command).
+            boolean keys = state.optBoolean("keys", false);
+            boolean active = state.optBoolean("musicActive", false);
             trackText.setText(session
                     ? (song.isEmpty() ? provider : song)
+                    : keys ? (active ? "Müzik çalıyor" : "Müzik duraklatıldı")
                     : "Müzik · Spotify / YouTube");
-            if (musicToggle != null) musicToggle.setEnabled(session);
+            if (musicToggle != null) musicToggle.setEnabled(session || keys);
         } catch (Exception ignored) {}
     }
 

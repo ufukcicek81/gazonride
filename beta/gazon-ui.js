@@ -115,9 +115,19 @@ function intercomButton(){
   if(longDone){e.preventDefault();return}
   if(live()){var m=$("voiceDockMic");if(m)m.click();setTimeout(paint,60)}else openScreen();
  });
+ // While a group is live, a second button opens the intercom screen
+ // (group code, riders, leave). Riders did not find the long press.
+ var o=document.createElement("button");
+ o.id="grIntercomOpen";o.type="button";o.className="mapBtn";o.hidden=true;
+ o.setAttribute("aria-label","Intercom ekranı · grup ve gruptakiler");o.title="Intercom ekranı";
+ o.innerHTML='<span class="mi">groups</span>';
+ o.addEventListener("click",openScreen);
+ var basePaint=paint;
+ paint=function(){basePaint();o.hidden=!live()};
  var dock=$("voiceDock");
- if(dock&&window.MutationObserver)new MutationObserver(paint).observe(dock,{attributes:true,attributeFilter:["class"],subtree:true,childList:true,characterData:true});
+ if(dock&&window.MutationObserver)new MutationObserver(function(){paint()}).observe(dock,{attributes:true,attributeFilter:["class"],subtree:true,childList:true,characterData:true});
  paint();
+ bar.appendChild(o);
  bar.appendChild(b);
 }
 

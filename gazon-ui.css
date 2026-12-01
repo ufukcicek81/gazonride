@@ -486,3 +486,9 @@ body.mode-navigation:not(.guidance-active) #navChoices .gr-wx-src{color:#a8b4c1!
 /* Planning a route: the music button sat on top of the sheet. It is back
  * once guidance starts (and on every other screen). */
 body.mode-navigation:not(.guidance-active):not(.gr-music-open) #grMusic{display:none!important}
+/* Ride screen intercom button: the green "live" state was overridden by the
+ * ride-screen map button style; the id makes it win. */
+#grIntercomFab.gr-ic-live{background:#16A34A!important;color:#fff!important;border-color:#16A34A!important;box-shadow:0 0 0 4px rgba(22,163,74,.25)!important}
+#grIntercomFab.gr-ic-live .mi{color:#fff!important}
+#grIntercomFab.gr-ic-live.muted{background:#6B7280!important;border-color:#6B7280!important;box-shadow:none!important}
+#grIntercomOpen[hidden]{display:none!important}

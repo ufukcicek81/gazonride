@@ -370,6 +370,8 @@ public class MainActivity extends Activity {
             }catch(Exception e){ return false; }
         }
         @JavascriptInterface public void shareFile(String name,String mime,String text){
+            // Full-length MP4 header first (Instagram played only 5 s).
+            VideoRemux.fix(new java.io.File(ShareProvider.dir(MainActivity.this),safeName(name)));
             runOnUiThread(() -> {
                 try{
                     Uri uri=Uri.parse("content://"+ShareProvider.AUTHORITY+"/"+safeName(name));
@@ -390,6 +392,7 @@ public class MainActivity extends Activity {
         // Copies the video into the gallery (Movies/GazOnRide). Android 10+.
         @JavascriptInterface public boolean saveToGallery(String name,String mime){
             if(android.os.Build.VERSION.SDK_INT<29)return false;
+            VideoRemux.fix(new java.io.File(ShareProvider.dir(MainActivity.this),safeName(name)));
             try{
                 android.content.ContentValues v=new android.content.ContentValues();
                 v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,safeName(name));

@@ -2393,7 +2393,10 @@ async function ensureMic(){
  voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
  // iPhone stops the microphone on lock / app switch / calls: take a new one
  // as soon as possible and swap it into every call (no rejoin needed).
- voice.stream.getAudioTracks().forEach(function(t){t.onended=function(){if(voice.room)setTimeout(recoverMic,400)}});
+ // iPhone: the mic also ends when the rider starts music in another app;
+ // taking it back at once would stop that music again, so there the rider
+ // taps the mic button to talk again.
+ voice.stream.getAudioTracks().forEach(function(t){t.onended=function(){if(!voice.room)return;if(voiceIsIOS())voiceMicPaused();else setTimeout(recoverMic,400)}});
  if(oldStream){
   var newTrack=voice.stream.getAudioTracks()[0];
   Object.keys(voice.peers).forEach(function(id){
@@ -2404,6 +2407,10 @@ async function ensureMic(){
   });
  }
  return voice.stream;
+}
+function voiceMicPaused(){
+ voice.mic=false;paintMic();
+ voiceState("Mikrofon durdu (müzik/arka plan) · konuşmak için mikrofona dokun");
 }
 async function recoverMic(){
  if(!voice.room||voice.recovering)return;
@@ -2529,6 +2536,8 @@ function stopVoice(releaseNative){
  if(window.GaZonGroup)GaZonGroup.clear();
  // Only a real "leave" forgets the room (startVoice also calls stopVoice(false)).
  if(releaseNative!==false)forgetVoiceRoom();
+ // Give the audio back to music apps (iPhone kept play-and-record).
+ if(releaseNative!==false)try{if(navigator.audioSession)navigator.audioSession.type="auto"}catch(e){}
  if(voice.stream){
   voice.stream.getTracks().forEach(function(track){try{track.stop()}catch(e){}});
   voice.stream=null;
@@ -2549,9 +2558,13 @@ document.addEventListener("visibilitychange",function(){
  // socket can look open but be dead. Reconnect unless every call is fine.
  var anyPeer=Object.keys(voice.peers).length>0;
  if(voiceNeedsRefresh()||(away>20000&&!anyPeer))refreshVoiceConnection();
- if(voice.stream&&!voice.stream.getAudioTracks().some(function(t){return t.readyState==="live"}))
-  recoverMic();
- unlockRemoteAudio();
+ if(voice.stream&&!voice.stream.getAudioTracks().some(function(t){return t.readyState==="live"})){
+  if(voiceIsIOS())voiceMicPaused();else recoverMic();
+ }
+ // Only restart riders' audio that actually stopped (play() on iPhone can
+ // interrupt music playing in another app).
+ if(!voiceIsIOS())unlockRemoteAudio();
+ else document.querySelectorAll('audio[id^="remote-"]').forEach(function(a){if(a.paused){var r=a.play();if(r&&r.catch)r.catch(function(){})}});
  if(voice.audioBlocked)voiceAudioHint();
 });
 window.addEventListener("online",function(){if(voice.room)setTimeout(refreshVoiceConnection,800)});
@@ -2575,8 +2588,13 @@ function showVoiceResume(code){
  voiceState("Yeniden bağlanmak için dokun");
  dock.dataset.resume=code;
 }
+// iPhone: taking the microphone switches the audio session to
+// play-and-record, which stops YouTube Music / Spotify. Just opening the app
+// must not do that, so there the rider taps the dock to rejoin.
+function voiceIsIOS(){return !!(window.GaZonIOS||/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))}
 function resumeSavedVoice(){
  var v=savedVoiceRoom();if(!v||voice.room)return;
+ if(voiceIsIOS()){showVoiceResume(v.room);return}
  voice.resuming=true;
  voiceState("Intercom'a yeniden bağlanılıyor…");
  startVoice(v.room,!!v.host).finally(function(){voice.resuming=false});

@@ -7,7 +7,7 @@
  * - Everything else (maps, Supabase, weather, routing) is not touched.
  * Registered by index.html / login.html only under /beta/.
  */
-const VERSION = 'gazonride-beta-v2';
+const VERSION = 'gazonride-beta-v3';
 const PAGE_TIMEOUT = 4000;
 
 function pageKey(u) {

@@ -24,6 +24,9 @@
   window.__gazonInitialTheme=dark?"dark":"light";
   document.documentElement.classList.add(dark?"theme-dark":"theme-light");
   document.documentElement.classList.add("icons-loading");
+  // iPhone (Safari 17+): our sounds mix with YouTube Music / Spotify instead
+  // of stopping them. The intercom switches to play-and-record while it runs.
+  try{if(navigator.audioSession&&(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))navigator.audioSession.type="ambient"}catch(e){}
   function revealMaterialIcons(){
     document.documentElement.classList.add("icons-ready");
     document.documentElement.classList.remove("icons-loading");
@@ -505,7 +508,7 @@ body.mode-navigation .voiceDock.active button{width:42px;height:42px;flex:0 0 42
 <div class="status" id="status">Uygulama açılır açılmaz konumunuz bulunuyor.</div>
 <section class="history"><div class="ey">SON SÜRÜŞLER</div><div id="historyList"></div></section>
 </div>
-<section id="screen" class="screen"></section><audio id="remoteAudio" autoplay playsinline></audio>
+<section id="screen" class="screen"></section>
 <div class="voiceDock" id="voiceDock">
   <div><span class="mi">headset_mic</span></div><div class="vMain"><b id="voiceDockTitle">Intercom aktif</b><small id="voiceDockSub">Grup bağlantısı sürüyor</small></div>
   <button id="voiceDockMic"><span class="mi">mic</span></button>
@@ -2537,7 +2540,7 @@ function stopVoice(releaseNative){
  // Only a real "leave" forgets the room (startVoice also calls stopVoice(false)).
  if(releaseNative!==false)forgetVoiceRoom();
  // Give the audio back to music apps (iPhone kept play-and-record).
- if(releaseNative!==false)try{if(navigator.audioSession)navigator.audioSession.type="auto"}catch(e){}
+ if(releaseNative!==false)try{if(navigator.audioSession)navigator.audioSession.type=voiceIsIOS()?"ambient":"auto"}catch(e){}
  if(voice.stream){
   voice.stream.getTracks().forEach(function(track){try{track.stop()}catch(e){}});
   voice.stream=null;
